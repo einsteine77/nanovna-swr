@@ -49,17 +49,25 @@
 // Add RTC backup registers support
 #define __USE_BACKUP__
 // Add SD card support, req enable RTC (additional settings for file system see FatFS lib ffconf.h)
+#ifndef NANOVNA_SWR
 #define __USE_SD_CARD__
+#endif
 // Use unique serial string for USB
 #define __USB_UID__
 // If enabled serial in halconf.h, possible enable serial console control
 #define __USE_SERIAL_CONSOLE__
 // Add show y grid line values option
+#ifndef NANOVNA_SWR
 #define __USE_GRID_VALUES__
+#endif
 // Add remote desktop option
+#ifndef NANOVNA_SWR
 #define __REMOTE_DESKTOP__
+#endif
 // Add RLE8 compression capture image format
+#ifndef NANOVNA_SWR
 #define __CAPTURE_RLE8__
+#endif
 // Allow flip display
 #define __FLIP_DISPLAY__
 // Add shadow on text in plot area (improve readable, but little slowdown render)
@@ -73,9 +81,13 @@
 // Use cache for window function used by FFT (but need FFT_SIZE*sizeof(float) RAM)
 //#define USE_FFT_WINDOW_BUFFER
 // Enable data smooth option
+#ifndef NANOVNA_SWR
 #define __USE_SMOOTH__
+#endif
 // Enable optional change digit separator for locales (dot or comma, need for correct work some external software)
+#ifndef NANOVNA_SWR
 #define __DIGIT_SEPARATOR__
+#endif
 // Use table for frequency list (if disabled use real time calc)
 //#define __USE_FREQ_TABLE__
 // Enable DSP instruction (support only by Cortex M4 and higher)
@@ -83,7 +95,9 @@
 #define __USE_DSP__
 #endif
 // Add measure module option (allow made some measure calculations on data)
+#ifndef NANOVNA_SWR
 #define __VNA_MEASURE_MODULE__
+#endif
 // Add Z normalization feature
 //#define __VNA_Z_RENORMALIZATION__
 
