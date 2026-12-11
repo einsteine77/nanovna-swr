@@ -126,7 +126,7 @@ float measured[2][SWEEP_POINTS_MAX][2];
 
 #undef VERSION
 #ifdef NANOVNA_SWR
-#define VERSION "1.2.52-SWR1.0 N2UGS"
+#define VERSION "1.2.52-SWR1.1 N2UGS"
 #else
 #define VERSION "1.2.52"
 #endif

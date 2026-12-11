@@ -18,7 +18,7 @@ static wz_state_t wz = WZ_IDLE;
 #define SWR_GW      300
 #define SWR_GY      86
 #define SWR_GH      138
-#define SWR_YMAX    5.0f
+#define SWR_SCALE_HIT_W 34    // tap the scale labels at the graph's right edge to change the top
 
 static float swr_at(int i) {
   return swr_from_gamma(measured[0][i][0], measured[0][i][1]);
@@ -47,10 +47,29 @@ static uint16_t swr_class_color(float v) {
   }
 }
 
+// config._swr_scale stores index+1 so a blank (0) config byte means the 3.0 default
+static uint8_t swr_scale_idx(void) { return config._swr_scale ? config._swr_scale - 1 : SWR_SCALE_DEFAULT; }
+static float swr_ymax(void) { return swr_scale_max(swr_scale_idx()); }
+
 static int swr_y(float v) {
-  if (!isfinite(v) || v > SWR_YMAX) v = SWR_YMAX;
-  if (v < 1.0f) v = 1.0f;
-  return SWR_GY + SWR_GH - (int)((v - 1.0f) * (SWR_GH / (SWR_YMAX - 1.0f)));
+  return swr_plot_y(v, swr_ymax(), SWR_GY, SWR_GH);
+}
+
+static void swr_cycle_scale(void) {
+  config._swr_scale = swr_scale_next(swr_scale_idx()) + 1;
+  config_save();
+}
+
+// Reference line with its value label at the graph's right edge
+static void swr_ref_line(float v, uint16_t color) {
+  char buf[8];
+  if (v > swr_ymax()) return;
+  int y = swr_y(v);
+  lcd_set_foreground(color);
+  lcd_line(SWR_GX, y, SWR_GX + SWR_GW, y);
+  uint32_t c = (uint32_t)(v * 10.0f + 0.5f);
+  plot_printf(buf, sizeof buf, "%u.%u", (unsigned)(c / 10), (unsigned)(c % 10));
+  lcd_drawstring(SWR_GX + SWR_GW - FONT_STR_WIDTH(strlen(buf)), y < SWR_GY + 12 ? y + 2 : y - 11, buf);
 }
 
 static void swr_apply_band(int idx) {
@@ -106,14 +125,15 @@ static void swr_draw_main(void) {
   lcd_set_foreground(LCD_GRID_COLOR);
   lcd_line(SWR_GX, SWR_GY, SWR_GX, SWR_GY + SWR_GH);
   lcd_line(SWR_GX, SWR_GY + SWR_GH, SWR_GX + SWR_GW, SWR_GY + SWR_GH);
-  lcd_line(SWR_GX, swr_y(3.0f), SWR_GX + SWR_GW, swr_y(3.0f));
-  lcd_drawstring(SWR_GX + SWR_GW - 18, swr_y(3.0f) - 11, "3.0");
-  lcd_set_foreground(LCD_TRACE_1_COLOR);
-  lcd_line(SWR_GX, swr_y(2.0f), SWR_GX + SWR_GW, swr_y(2.0f));
-  lcd_drawstring(SWR_GX + SWR_GW - 18, swr_y(2.0f) - 11, "2.0");
-  lcd_set_foreground(LCD_TRACE_3_COLOR);
-  lcd_line(SWR_GX, swr_y(1.5f), SWR_GX + SWR_GW, swr_y(1.5f));
-  lcd_drawstring(SWR_GX + SWR_GW - 18, swr_y(1.5f) - 11, "1.5");
+  // grid steps sized to the chosen top, then the 1.5 / 2.0 limit lines on top
+  {
+    float ymax = swr_ymax();
+    float step = ymax <= 2.0f ? 0.25f : ymax <= 3.0f ? 0.5f : ymax <= 5.0f ? 1.0f : 2.0f;
+    for (float v = 1.0f + step; v <= ymax + 0.001f; v += step)
+      if (v != 1.5f && v != 2.0f) swr_ref_line(v, LCD_GRID_COLOR);
+  }
+  swr_ref_line(2.0f, LCD_TRACE_1_COLOR);
+  swr_ref_line(1.5f, LCD_TRACE_3_COLOR);
 
   // Trace
   lcd_set_foreground(LCD_TRACE_2_COLOR);
@@ -169,14 +189,24 @@ static void swr_draw_bands(void) {
   lcd_set_colors(LCD_FG_COLOR, LCD_BG_COLOR);
 }
 
-static const char * const swr_menu_items[] = {"Calibrate", "Full VNA menu", "Back"};
-#define SWR_MENU_COUNT 3
+static const char * const swr_menu_items[] = {"Calibrate", NULL, "Full VNA menu", "Back"};
+#define SWR_MENU_COUNT 4
+#define SWR_MENU_Y     12
+#define SWR_MENU_STEP  56
 
 static void swr_draw_menu(void) {
+  char buf[20];
   lcd_set_colors(LCD_FG_COLOR, LCD_BG_COLOR);
   lcd_clear_screen();
-  for (int i = 0; i < SWR_MENU_COUNT; i++)
-    swr_draw_cell(40, 20 + i * 70, LCD_WIDTH - 80, 64, swr_menu_items[i], i == swr_sel);
+  for (int i = 0; i < SWR_MENU_COUNT; i++) {
+    const char *t = swr_menu_items[i];
+    if (!t) {
+      uint32_t c = (uint32_t)(swr_ymax() * 10.0f + 0.5f);
+      plot_printf(buf, sizeof buf, "Graph top: %u.%u", (unsigned)(c / 10), (unsigned)(c % 10));
+      t = buf;
+    }
+    swr_draw_cell(40, SWR_MENU_Y + i * SWR_MENU_STEP, LCD_WIDTH - 80, SWR_MENU_STEP - 6, t, i == swr_sel);
+  }
   lcd_set_colors(LCD_FG_COLOR, LCD_BG_COLOR);
 }
 
@@ -337,7 +367,8 @@ static void swr_pick_band(int idx) {
 
 static void swr_menu_pick(int i) {
   if (i == 0) { swr_wizard_start(); return; }
-  if (i == 1) { swr_leave_to_vna(); return; }
+  if (i == 1) { swr_cycle_scale(); swr_draw_menu(); return; }   // stay in menu to see the new value
+  if (i == 2) { swr_leave_to_vna(); return; }
   swr_view = SWR_VIEW_MAIN;
   swr_draw_main();
 }
@@ -405,6 +436,10 @@ static void ui_swr_touch(int x, int y) {
   switch (swr_view) {
     case SWR_VIEW_MAIN:
       if (y < 24 && x < LCD_WIDTH / 2) { swr_sel = swr_band_index(); swr_view = SWR_VIEW_BANDS; swr_redraw(); }
+      else if (y >= SWR_GY && y <= SWR_GY + SWR_GH && x > SWR_GX + SWR_GW - SWR_SCALE_HIT_W) {
+        swr_cycle_scale();
+        swr_draw_main();
+      }
       else if (y >= SWR_GY && x >= SWR_GX && x <= SWR_GX + SWR_GW) {
         swr_marker = swr_marker_clamp(((x - SWR_GX) * (sweep_points - 1) + SWR_GW / 2) / SWR_GW, 0, sweep_points);
         swr_draw_main();
@@ -417,7 +452,7 @@ static void ui_swr_touch(int x, int y) {
       break;
     }
     case SWR_VIEW_MENU: {
-      int i = (y - 20) / 70;
+      int i = (y - SWR_MENU_Y) / SWR_MENU_STEP;
       if (x >= 40 && x < LCD_WIDTH - 40 && i >= 0 && i < SWR_MENU_COUNT) swr_menu_pick(i);
       break;
     }

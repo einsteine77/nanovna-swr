@@ -1023,7 +1023,8 @@ typedef struct config {
   float    _measure_r;
   uint8_t  _band_mode;
   uint8_t  _swr_band;
-  uint8_t  _reserved[2];
+  uint8_t  _swr_scale;
+  uint8_t  _reserved[1];
   uint32_t checksum;
 } config_t;
 

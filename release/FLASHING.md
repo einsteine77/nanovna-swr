@@ -1,6 +1,6 @@
 # Flashing NanoVNA-SWR on Windows
 
-Firmware: `NanoVNA-SWR.H.bin`, version 1.2.52-SWR1.0 N2UGS, for the **NanoVNA-H (STM32F072) only**.
+Firmware: `NanoVNA-SWR.H.bin`, version 1.2.52-SWR1.1 N2UGS, for the **NanoVNA-H (STM32F072) only**.
 Fallback: `NanoVNA-D-stock-794c04b.H.bin` (stock DiSlord NanoVNA-D 1.2.52, built from the same source without the SWR changes).
 
 The STM32 DFU bootloader is in ROM. A failed or interrupted flash can always be redone, so the unit can't be bricked this way.
@@ -43,8 +43,9 @@ dfu-util -d 0483:df11 -a 0 -s 0x08000000:leave -D NanoVNA-SWR.H.bin
 |---|---|
 | Turn the jog switch | Move the marker (the screen shows "marker" instead of "at lowest") |
 | Press | Band list (160 m … 70 cm, Custom) |
-| Hold (half a second) | Menu: Calibrate / Full VNA menu / Back |
-| Tap the graph | Put the marker there |
+| Hold (half a second) | Menu: Calibrate / Graph top / Full VNA menu / Back |
+| Tap the scale numbers (right edge of the graph) | Change the graph top: 3.0 → 5.0 → 10 → 2.0 |
+| Tap the graph (anywhere else) | Put the marker there |
 | Tap the band name | Band list |
 
 In the full VNA screen, hold the button to return to the SWR screen.

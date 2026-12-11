@@ -82,3 +82,20 @@ wz_action_t wz_step(wz_state_t *s, wz_event_t ev) {
   }
   return WZ_ACT_NONE;
 }
+
+static const float swr_scales[SWR_SCALE_COUNT] = {2.0f, 3.0f, 5.0f, 10.0f};
+
+float swr_scale_max(uint8_t idx) {
+  return swr_scales[idx < SWR_SCALE_COUNT ? idx : SWR_SCALE_DEFAULT];
+}
+
+uint8_t swr_scale_next(uint8_t idx) {
+  if (idx >= SWR_SCALE_COUNT) idx = SWR_SCALE_DEFAULT;
+  return (idx + 1) % SWR_SCALE_COUNT;
+}
+
+int swr_plot_y(float swr, float ymax, int top, int height) {
+  if (!(swr <= ymax)) swr = ymax;      /* NaN, inf and over-range pin to the top */
+  if (swr < 1.0f) swr = 1.0f;
+  return top + height - (int)((swr - 1.0f) * height / (ymax - 1.0f) + 0.5f);
+}

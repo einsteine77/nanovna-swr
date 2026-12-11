@@ -78,7 +78,23 @@ static void wizard_cancel(void) { /* cancel_after_open_restores */
   CHECK(wz_step(&s, WZ_EV_CANCEL) == WZ_ACT_NONE && s == WZ_IDLE);
 }
 
+static void scale(void) {
+  CHECK(SWR_SCALE_COUNT == 4);
+  CHECK(swr_scale_max(0) == 2.0f && swr_scale_max(1) == 3.0f && swr_scale_max(2) == 5.0f && swr_scale_max(3) == 10.0f);
+  CHECK(swr_scale_max(200) == 3.0f);            /* bad stored value -> default 3.0 */
+  CHECK(swr_scale_next(1) == 2 && swr_scale_next(3) == 0 && swr_scale_next(200) == 2);
+  /* plot mapping: SWR 1 at bottom, ymax at top, clipped, non-finite pinned to top */
+  CHECK(swr_plot_y(1.0f, 3.0f, 86, 138) == 86 + 138);
+  CHECK(swr_plot_y(3.0f, 3.0f, 86, 138) == 86);
+  CHECK(swr_plot_y(2.0f, 3.0f, 86, 138) == 86 + 69);
+  CHECK(swr_plot_y(7.0f, 3.0f, 86, 138) == 86);
+  CHECK(swr_plot_y(INFINITY, 3.0f, 86, 138) == 86);
+  CHECK(swr_plot_y(NAN, 3.0f, 86, 138) == 86);
+  CHECK(swr_plot_y(0.5f, 3.0f, 86, 138) == 86 + 138);
+}
+
 int main(void) {
+  scale();
   bands(); classify(); gamma_to_swr(); min_index(); marker(); cal_range();
   wizard_happy(); wizard_cancel();
   printf("%d passed, %d failed\n", pass, fail);
