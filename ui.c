@@ -73,6 +73,9 @@ enum {
 #ifdef __SD_FILE_BROWSER__
   UI_BROWSER,
 #endif
+#ifdef NANOVNA_SWR
+  UI_SWR,
+#endif
 };
 
 typedef struct {
@@ -3481,7 +3484,13 @@ static void ui_keypad_lever(uint16_t status) {
 //=====================================================================================================
 //                                 Normal plot functions
 //=====================================================================================================
+#ifdef NANOVNA_SWR
+#include "vna_modules/swr_mode.c"
+#endif
 static void ui_mode_normal(void) {
+#ifdef NANOVNA_SWR
+  if (ui_mode != UI_NORMAL && swr_normal_hook()) return;
+#endif
   if (ui_mode == UI_NORMAL)
     return;
 
@@ -3644,6 +3653,9 @@ static bool touch_lever_mode_select(int touch_x, int touch_y) {
 
 static void ui_normal_lever(uint16_t status) {
   if (status & EVT_BUTTON_SINGLE_CLICK) {
+#ifdef NANOVNA_SWR
+    if (btn_wait_release() == EVT_BUTTON_DOWN_LONG) { btn_wait_release(); ui_mode_swr(); return; }
+#endif
     ui_mode_menu();
     return;
   }
@@ -3710,6 +3722,9 @@ static const struct {
   [UI_KEYPAD ] = {ui_keypad_lever , ui_keypad_touch},
 #ifdef __SD_FILE_BROWSER__
   [UI_BROWSER] = {ui_browser_lever, ui_browser_touch},
+#endif
+#ifdef NANOVNA_SWR
+  [UI_SWR    ] = {ui_swr_lever    , ui_swr_touch},
 #endif
 };
 

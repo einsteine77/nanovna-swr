@@ -237,6 +237,9 @@ static THD_FUNCTION(Thread1, arg)
   ui_init();
   //Initialize graph plotting
   plot_init();
+#ifdef NANOVNA_SWR
+  ui_swr_boot();
+#endif
   while (1) {
     bool completed = false;
     uint16_t mask = get_sweep_mask();
@@ -271,6 +274,12 @@ static THD_FUNCTION(Thread1, arg)
       request_to_redraw(REDRAW_PLOT);
     }
     request_to_redraw(REDRAW_BATTERY);
+#ifdef NANOVNA_SWR
+    if (ui_swr_active()) {
+      if (completed) ui_swr_sweep_done();
+      continue;
+    }
+#endif
 #ifndef DEBUG_CONSOLE_SHOW
     // plot trace and other indications as raster
     draw_all();

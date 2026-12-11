@@ -1022,7 +1022,8 @@ typedef struct config {
   uint32_t _xtal_freq;
   float    _measure_r;
   uint8_t  _band_mode;
-  uint8_t  _reserved[3];
+  uint8_t  _swr_band;
+  uint8_t  _reserved[2];
   uint32_t checksum;
 } config_t;
 
@@ -1440,6 +1441,12 @@ extern uint8_t operation_requested;
  * misclinous
  */
 int plot_printf(char *str, int, const char *fmt, ...);
+#ifdef NANOVNA_SWR
+void ui_mode_swr(void);
+void ui_swr_boot(void);
+bool ui_swr_active(void);
+void ui_swr_sweep_done(void);
+#endif
 #define PULSE do { palClearPad(GPIOC, GPIOC_LED); palSetPad(GPIOC, GPIOC_LED);} while(0)
 
 #define ARRAY_COUNT(a)    (sizeof(a)/sizeof(*(a)))

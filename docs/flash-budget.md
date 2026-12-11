@@ -4,3 +4,4 @@
 |---|---|
 | Stock NanoVNA-D 794c04b | 94,748 |
 | SWR trim profile | 71,560 |
+| SWR screen + wizard | 76,140 |
